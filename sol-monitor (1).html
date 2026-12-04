@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Solana Smart Monitor V6 — Live Price & Breakout</title>
+<style>
+:root{--bg:#f4f5f8;--card:#fff;--tx:#14161f;--mut:#6b7080;--bd:#e1e3ea;--up:#0f9d6e;--dn:#d93f55;--ac:#7c4dff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0d0f16;--card:#161925;--tx:#e8eaf3;--mut:#8b90a3;--bd:#262a3a;--up:#2dd4a0;--dn:#ff6b81;--ac:#9b7bff;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.6;padding:16px;max-width:1100px;margin-inline:auto}
+h1{margin:0;font-size:26px}h2{font-size:18px;margin:26px 0 10px}p.s{color:var(--mut);margin:4px 0 12px;font-size:14px}
+.g{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px}
+.c small{color:var(--mut);display:block;font-size:12px}.c b{font-size:20px;display:block}
+.up{color:var(--up)}.dn{color:var(--dn)}.m{color:var(--mut)}
+.ex .h{display:flex;justify-content:space-between;font-weight:600}
+.dot{font-size:12px;font-weight:400;color:var(--mut)}.dot.on{color:var(--up)}
+.ex div.r{font-size:13px;color:var(--mut)}
+#chart{height:320px;direction:ltr;margin:8px 0}
+.tf button{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:6px 14px;cursor:pointer;font:inherit}
+.tf button.a{background:var(--ac);color:#fff;border-color:var(--ac)}
+.bar{height:10px;border-radius:5px;background:var(--dn);overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:var(--up);width:50%}
+.tbl{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mut);font-weight:500}
+.sig{font-size:20px;font-weight:700}.note{font-size:12px;color:var(--mut);margin-top:8px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
+.kv div{background:var(--bg);border-radius:8px;padding:6px 10px}.kv small{color:var(--mut);display:block;font-size:11px}.kv b{font-size:15px}
+</style>
+</head>
+<body>
+<h1>◎ Solana Smart Monitor</h1>
+<p class="s">مراقبة SOL/USDT Futures لحظياً + اختراق الدعم والمقاومة + RSI وMACD عبر Binance وBybit وOKX</p>
+<p class="s" id="st">جارٍ الاتصال بالمنصات...</p>
+
+<div class="g">
+<div class="c"><small>متوسط السعر بين المنصات</small><b id="avg">—</b></div>
+<div class="c"><small>فرق أعلى وأقل سعر</small><b id="spr">—</b></div>
+<div class="c"><small>عدد التداولات المرصودة</small><b id="tc">0</b></div>
+<div class="c"><small>حجم التداولات المرصودة</small><b id="tv">0 SOL</b></div>
+</div>
+
+<h2>مقارنة المنصات — بيانات Futures</h2>
+<div class="g">
+<div class="c ex"><div class="h">Binance <span class="dot" id="s-b">جارٍ الاتصال</span></div><b id="p-b">—</b><div class="r">تغير 24 ساعة: <span id="ch-b">—</span></div><div class="r">Open Interest: <span id="oi-b">—</span></div><div class="r">Funding: <span id="fu-b">—</span></div></div>
+<div class="c ex"><div class="h">Bybit <span class="dot" id="s-y">جارٍ الاتصال</span></div><b id="p-y">—</b><div class="r">تغير 24 ساعة: <span id="ch-y">—</span></div><div class="r">Open Interest: <span id="oi-y">—</span></div><div class="r">Funding: <span id="fu-y">—</span></div></div>
+<div class="c ex"><div class="h">OKX <span class="dot" id="s-o">جارٍ الاتصال</span></div><b id="p-o">—</b><div class="r">تغير 24 ساعة: <span id="ch-o">—</span></div><div class="r">Open Interest: <span id="oi-o">—</span></div><div class="r">Funding: <span id="fu-o">—</span></div></div>
+</div>
+
+<h2>شارت سولانا وضغط الشراء / البيع</h2>
+<p class="s">شموع Binance Futures مباشرة وتحديث السعر من صفقات السوق اللحظية</p>
+<div class="c">
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+<div><small class="m">السعر اللحظي SOL/USDT</small><b style="font-size:26px" id="live">—</b></div>
+<div class="tf"><button data-tf="1m" class="a">1 دقيقة</button> <button data-tf="15m">15 دقيقة</button></div></div>
+<canvas id="chart"></canvas>
+<div class="g">
+<div><small class="m">أقرب مقاومة على الشارت</small><b id="res">—</b></div>
+<div><small class="m">أقرب دعم على الشارت</small><b id="sup">—</b></div>
+<div><small class="m">كشف الاختراق — 1 دقيقة</small><b id="bo-1m">جارٍ التحليل...</b></div>
+<div><small class="m">كشف الاختراق — 15 دقيقة</small><b id="bo-15m">جارٍ التحليل...</b></div>
+</div>
+<div style="margin-top:12px"><small class="m">ضغط آخر شمعة (فريم الشارت)</small>
+<div class="bar"><i id="pbar"></i></div>
+<div>شراء: <b class="up" id="pb">—</b> &nbsp; بيع: <b class="dn" id="ps">—</b> &nbsp; <span class="m" id="pl">بانتظار البيانات...</span></div></div>
+</div>
+
+<div class="g" style="margin-top:10px" id="panels"></div>
+<p class="note">منطق الإشارة: توافق EMA20 وRSI14 وMACD مع ضغط تنفيذ يتجاوز 55%. مستويات SL وTP محسوبة مبدئياً باستخدام ATR14 (وقف 1.5×ATR، وهدفان عند 1R و2R). هذه إشارات فنية تجريبية وليست توصية مالية ولا ضماناً للنتيجة؛ اختبرها على بيانات تاريخية وأدر المخاطر قبل استخدامها.</p>
+<p class="note">طريقة الحساب: مقارنة حجم الصفقات التي نفذها المشترون (Taker Buy) مع البائعين (Taker Sell) داخل كل شمعة عبر المنصات الثلاث. فوق 55% تظهر غلبة ذلك الطرف، وبين 45% و55% ضغط متقارب.</p>
+
+<h2>Long / Short — Binance Global Accounts</h2>
+<div class="c"><div class="bar"><i id="lsb"></i></div>LONG <b class="up" id="lg">—</b> &nbsp; SHORT <b class="dn" id="sh">—</b>
+<div class="note">نسبة الحسابات العامة وليست مراكز كل المتداولين</div></div>
+
+<h2>التصفية المرصودة</h2>
+<p class="s">Binance وBybit يقدمان تدفق تصفيات عام. قد لا تمثل هذه البيانات كل عمليات التصفية أو كامل السوق.</p>
+<div class="g"><div class="c"><small>عدد الأحداث</small><b id="lc">0</b></div><div class="c"><small>قيمة الأحداث</small><b id="lv">0 USDT</b></div></div>
+
+<h2>آخر التداولات المنفذة عبر المنصات</h2>
+<div class="c tbl"><table><thead><tr><th>الوقت</th><th>المنصة</th><th>الجهة المنفذة</th><th>السعر</th><th>الكمية SOL</th><th>القيمة USDT</th></tr></thead><tbody id="tt"><tr><td colspan="6" class="m">بانتظار التداولات...</td></tr></tbody></table></div>
+
+<h2>آخر عمليات التصفية العامة المرصودة</h2>
+<div class="c tbl"><table><thead><tr><th>الوقت</th><th>المنصة</th><th>نوع التصفية</th><th>السعر</th><th>الكمية SOL</th><th>القيمة USDT</th></tr></thead><tbody id="lt"><tr><td colspan="6" class="m">بانتظار أحداث التصفية...</td></tr></tbody></table></div>
+
+<h2>تفسير البيانات</h2>
+<p class="note">• BUY/SELL تعني جهة الـ taker في الصفقة المنفذة، ولا تثبت وحدها فتح مركز LONG أو SHORT.<br>• نسب Long/Short إحصائية حسابات عامة من Binance فقط.<br>• Open Interest يقيس العقود المفتوحة إجمالاً ولا يحدد عدد LONG مقابل SHORT.<br>• كشف الاختراق يفرّق بين تجاوز لحظي وإغلاق شمعة فوق/تحت المستوى.<br>مصادر مباشرة: Binance USDⓈ-M Futures، Bybit V5 Linear، OKX V5 Public SWAP. لا حاجة لمفاتيح API. قد تختلف الإتاحة حسب المنطقة أو الشبكة. للمراقبة والتحليل فقط وليس توصية استثمارية.</p>
+
+<script>
+const $=id=>document.getElementById(id);
+const f=(n,d=2)=>isFinite(n)&&n!==null?Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+const cls=n=>n>0?'up':n<0?'dn':'m';
+const px={b:null,y:null,o:null},names={b:'Binance',y:'Bybit',o:'OKX'};
+const cd={'1m':[],'15m':[]},per={'1m':60,'15m':900},bk={'1m':{},'15m':{}};
+let tf='1m',tc=0,tv=0,lc=0,lv=0;
+
+/* chart (canvas, no external library) */
+const cv=$('chart'),cx=cv.getContext('2d');let LV=null;
+const cvar=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function draw(){
+ const a=cd[tf].slice(-90),d=window.devicePixelRatio||1,W=cv.clientWidth,H=320;
+ cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,W,H);cx.font='11px system-ui';
+ if(!a.length){cx.fillStyle=cvar('--mut');cx.fillText('Loading candles...',10,20);return;}
+ let hi=Math.max(...a.map(x=>x.high)),lo=Math.min(...a.map(x=>x.low));
+ if(LV){hi=Math.max(hi,LV.R);lo=Math.min(lo,LV.S);}
+ const pd=(hi-lo)*.05;hi+=pd;lo-=pd;const pw=58,cw=(W-pw)/a.length,Y=v=>(hi-v)/(hi-lo)*(H-10)+5;
+ cx.strokeStyle=cvar('--bd');cx.fillStyle=cvar('--mut');
+ for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);cx.beginPath();cx.moveTo(0,y);cx.lineTo(W-pw,y);cx.stroke();cx.fillText(v.toFixed(3),W-pw+4,y+4);}
+ a.forEach((c,i)=>{const x=i*cw+cw/2,u=c.close>=c.open;cx.strokeStyle=cx.fillStyle=u?cvar('--up'):cvar('--dn');
+  cx.beginPath();cx.moveTo(x,Y(c.high));cx.lineTo(x,Y(c.low));cx.stroke();
+  cx.fillRect(x-cw*.35,Math.min(Y(c.open),Y(c.close)),cw*.7,Math.max(1,Math.abs(Y(c.open)-Y(c.close))));});
+ if(LV){cx.setLineDash([5,4]);[[LV.R,'--dn','R'],[LV.S,'--up','S']].forEach(([v,c,t])=>{cx.strokeStyle=cx.fillStyle=cvar(c);cx.beginPath();cx.moveTo(0,Y(v));cx.lineTo(W-pw,Y(v));cx.stroke();cx.fillText(t,4,Y(v)-3);});cx.setLineDash([]);}
+}
+window.addEventListener('resize',draw);
+document.querySelectorAll('.tf button').forEach(b=>b.onclick=()=>{tf=b.dataset.tf;document.querySelectorAll('.tf button').forEach(x=>x.classList.toggle('a',x===b));draw();analyze();});
+
+/* indicators */
+function ema(a,n){const k=2/(n+1);let e=a[0];const o=[e];for(let i=1;i<a.length;i++){e=a[i]*k+e*(1-k);o.push(e);}return o;}
+function rsi(c,n=14){let g=0,l=0;for(let i=1;i<=n;i++){const d=c[i]-c[i-1];d>0?g+=d:l-=d;}g/=n;l/=n;for(let i=n+1;i<c.length;i++){const d=c[i]-c[i-1];g=(g*(n-1)+Math.max(d,0))/n;l=(l*(n-1)+Math.max(-d,0))/n;}return l===0?100:100-100/(1+g/l);}
+function macd(c){const a=ema(c,12),b=ema(c,26),m=a.map((v,i)=>v-b[i]),s=ema(m,9),i=c.length-1;return{m:m[i],s:s[i],h:m[i]-s[i]};}
+function atr(a,n=14){let t=0;for(let i=1;i<a.length;i++){const x=a[i],p=a[i-1].close;const tr=Math.max(x.high-x.low,Math.abs(x.high-p),Math.abs(x.low-p));t=i<=n?t+tr/n:(t*(n-1)+tr)/n;}return t;}
+function levels(a,ref){const w=a.slice(-120),H=[],L=[];for(let i=3;i<w.length-3;i++){let h=true,l=true;for(let j=1;j<=3;j++){if(w[i].high<=w[i-j].high||w[i].high<=w[i+j].high)h=false;if(w[i].low>=w[i-j].low||w[i].low>=w[i+j].low)l=false;}if(h)H.push(w[i].high);if(l)L.push(w[i].low);}
+const R=H.filter(v=>v>ref),S=L.filter(v=>v<ref);return{R:R.length?Math.min(...R):Math.max(...w.map(x=>x.high)),S:S.length?Math.max(...S):Math.min(...w.map(x=>x.low))};}
+
+/* trades & pressure */
+function pressure(t){const b=bk[t][Math.floor(Date.now()/1000/per[t])]||{b:0,s:0},T=b.b+b.s;return{b:b.b,s:b.s,p:T?b.b/T*100:null};}
+function addTrade(ex,side,p,q,ts){
+ px[ex]=p;tc++;tv+=q;const v=p*q;
+ for(const t in per){const k=Math.floor(ts/1000/per[t]);(bk[t][k]=bk[t][k]||{b:0,s:0})[side==='BUY'?'b':'s']+=q;}
+ const tb=$('tt');if(tb.firstChild&&tb.firstChild.firstChild.colSpan)tb.innerHTML='';
+ const r=document.createElement('tr');r.innerHTML=`<td>${new Date(ts).toLocaleTimeString('en-GB')}</td><td>${names[ex]}</td><td class="${side==='BUY'?'up':'dn'}">${side}</td><td>${f(p,3)}</td><td>${f(q,2)}</td><td>${f(v,0)}</td>`;
+ tb.prepend(r);while(tb.rows.length>25)tb.deleteRow(-1);
+}
+function addLiq(ex,longLiq,p,q,ts){
+ lc++;lv+=p*q;const tb=$('lt');if(tb.firstChild&&tb.firstChild.firstChild.colSpan)tb.innerHTML='';
+ const r=document.createElement('tr');r.innerHTML=`<td>${new Date(ts).toLocaleTimeString('en-GB')}</td><td>${names[ex]}</td><td class="${longLiq?'dn':'up'}">${longLiq?'تصفية Long':'تصفية Short'}</td><td>${f(p,3)}</td><td>${f(q,2)}</td><td>${f(p*q,0)}</td>`;
+ tb.prepend(r);while(tb.rows.length>20)tb.deleteRow(-1);
+}
+
+/* analysis */
+function analyze(){
+ let out='';
+ for(const t of ['1m','15m']){
+  const a=cd[t];const id=t==='1m'?'1':'15';
+  const set=(h)=>{};
+  if(a.length<40){continue;}
+  const c=a.map(x=>x.close),last=a[a.length-1],price=last.close;
+  const R=rsi(c),M=macd(c),E=ema(c,20)[c.length-1],A=atr(a),P=pressure(t);
+  const lv=levels(a,price),pv=levels(a.slice(0,-1),a[a.length-2].close);
+  let up=0,dn=0;if(price>E)up++;else dn++;if(R>50)up++;else dn++;if(M.h>0)up++;else dn++;
+  const bull=up===3&&P.p>55,bear=dn===3&&P.p!==null&&P.p<45;
+  const sig=bull?'شراء (LONG)':bear?'بيع (SHORT)':'انتظار / لا توجد إشارة';
+  const sc=bull?'up':bear?'dn':'m';
+  const dir=bull?1:bear?-1:0,risk=1.5*A;
+  const sl=dir?price-dir*risk:null,t1=dir?price+dir*risk:null,t2=dir?price+dir*2*risk:null;
+  let bo='لا اختراق',bc='m';
+  if(last.high>pv.R){if(last.close>pv.R){bo='اختراق صاعد (إغلاق فوق المقاومة)';bc='up';}else{bo='تجاوز لحظي للمقاومة';bc='up';}}
+  else if(last.low<pv.S){if(last.close<pv.S){bo='كسر هابط (إغلاق تحت الدعم)';bc='dn';}else{bo='تجاوز لحظي للدعم';bc='dn';}}
+  $('bo-'+t).className=bc;$('bo-'+t).textContent=bo;
+  if(t===tf){$('res').textContent=f(lv.R,3);$('sup').textContent=f(lv.S,3);
+   LV={R:lv.R,S:lv.S};draw();}
+  out+=`<div class="c"><b>تحليل وإشارة فريم ${t==='1m'?'الدقيقة':'15 دقيقة'}</b><div class="sig ${sc}">${sig}</div>
+  <div class="kv"><div><small>RSI (14)</small><b>${f(R,1)}</b></div><div><small>MACD hist</small><b class="${cls(M.h)}">${f(M.h,3)}</b></div><div><small>EMA 20</small><b>${f(E,3)}</b></div><div><small>ضغط الشراء</small><b>${P.p===null?'—':f(P.p,1)+'%'}</b></div><div><small>ATR (14)</small><b>${f(A,3)}</b></div><div><small>توافق المؤشرات</small><b>${Math.max(up,dn)}/3 ${up>dn?'صاعد':'هابط'}</b></div>
+  <div><small>أقرب مقاومة R</small><b>${f(lv.R,3)}</b></div><div><small>أقرب دعم S</small><b>${f(lv.S,3)}</b></div><div><small>سعر الدخول النظري</small><b>${dir?f(price,3):'—'}</b></div><div><small>وقف الخسارة SL</small><b>${dir?f(sl,3):'—'}</b></div><div><small>الهدف الأول TP1</small><b>${dir?f(t1,3):'—'}</b></div><div><small>الهدف الثاني TP2</small><b>${dir?f(t2,3):'—'}</b></div></div></div>`;
+ }
+ if(out)$('panels').innerHTML=out;
+}
+
+/* render */
+function render(){
+ const v=Object.values(px).filter(x=>x!==null);
+ for(const k in px)$('p-'+k).textContent=px[k]===null?'—':f(px[k],3);
+ if(v.length){$('avg').textContent=f(v.reduce((a,b)=>a+b)/v.length,3);$('spr').textContent=f(Math.max(...v)-Math.min(...v),3)+' $';}
+ {const lp=px.b??px.y??px.o;if(lp!==null)$('live').textContent=f(lp,3);}
+ $('tc').textContent=tc.toLocaleString();$('tv').textContent=f(tv,0)+' SOL';$('lc').textContent=lc;$('lv').textContent=f(lv,0)+' USDT';
+ const P=pressure(tf);if(P.p!==null){$('pb').textContent=f(P.p,1)+'%';$('ps').textContent=f(100-P.p,1)+'%';$('pbar').style.width=P.p+'%';$('pl').textContent=P.p>55?'غلبة المشترين':P.p<45?'غلبة البائعين':'ضغط متقارب';}
+}
+setInterval(render,500);setInterval(analyze,2000);
+const ok={};
+function status(k,on){ok[k]=on;const e=$('s-'+k);e.textContent=on?'متصل':'غير متصل';e.className='dot'+(on?' on':'');
+ const n=document.querySelectorAll('.dot.on').length;$('st').textContent=n?`متصل بـ ${n} من 3 منصات`:'جارٍ الاتصال بالمنصات...';}
+function ws(url,k,onopen,onmsg){let w;const go=()=>{try{w=new WebSocket(url);}catch(e){return;}w.onopen=()=>{status(k,true);onopen&&onopen(w);};w.onmessage=e=>{try{onmsg(JSON.parse(e.data),w);}catch(_){}};w.onclose=()=>{status(k,false);setTimeout(go,3000);};w.onerror=()=>w.close();};go();}
+const setCh=(k,v)=>{const e=$('ch-'+k);e.textContent=isFinite(v)?(v>0?'+':'')+f(v,2)+'%':'—';e.className=cls(v);};
+const setFu=(k,v)=>{const e=$('fu-'+k);e.textContent=isFinite(v)?f(v*100,4)+'%':'—';e.className=cls(v);};
+
+/* Binance */
+async function loadKl(t){
+ let r;
+ try{const j=await fetch(`https://fapi.binance.com/fapi/v1/klines?symbol=SOLUSDT&interval=${t}&limit=300`).then(x=>x.json());
+  r=j.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4]}));if(!r.length)throw 0;}
+ catch(e){const j=await fetch(`https://api.bybit.com/v5/market/kline?category=linear&symbol=SOLUSDT&interval=${t==='1m'?1:15}&limit=300`).then(x=>x.json());
+  r=j.result.list.map(k=>({time:Math.floor(k[0]/1000),open:+k[1],high:+k[2],low:+k[3],close:+k[4]})).reverse();}
+ cd[t]=r;if(t===tf)draw();analyze();}
+loadKl('1m').catch(()=>{});loadKl('15m').catch(()=>{});
+ws('wss://fstream.binance.com/stream?streams=solusdt@aggTrade/solusdt@kline_1m/solusdt@kline_15m/solusdt@ticker/solusdt@forceOrder','b',null,m=>{
+ const d=m.data,s=m.stream;
+ if(s.endsWith('aggTrade'))addTrade('b',d.m?'SELL':'BUY',+d.p,+d.q,d.T);
+ else if(s.includes('kline')){const t=d.k.i,a=cd[t];if(!a.length)return;const c={time:Math.floor(d.k.t/1000),open:+d.k.o,high:+d.k.h,low:+d.k.l,close:+d.k.c};
+  if(a[a.length-1].time===c.time)a[a.length-1]=c;else{a.push(c);if(a.length>400)a.shift();}if(t===tf)draw();}
+ else if(s.endsWith('ticker'))setCh('b',+d.P);
+ else if(s.endsWith('forceOrder')){const o=d.o;addLiq('b',o.S==='SELL',+o.ap||+o.p,+o.q,o.T);}
+});
+/* Bybit */
+const by={};
+ws('wss://stream.bybit.com/v5/public/linear','y',w=>{w.send(JSON.stringify({op:'subscribe',args:['publicTrade.SOLUSDT','tickers.SOLUSDT','allLiquidation.SOLUSDT']}));},m=>{
+ if(!m.topic)return;
+ if(m.topic.startsWith('publicTrade'))m.data.forEach(x=>addTrade('y',x.S.toUpperCase(),+x.p,+x.v,x.T));
+ else if(m.topic.startsWith('tickers')){Object.assign(by,m.data);if(by.price24hPcnt)setCh('y',by.price24hPcnt*100);if(by.openInterest)$('oi-y').textContent=f(by.openInterest,0)+' SOL';if(by.fundingRate)setFu('y',+by.fundingRate);}
+ else if(m.topic.startsWith('allLiquidation'))m.data.forEach(x=>addLiq('y',x.S==='Buy',+x.p,+x.v,x.T));
+});
+/* OKX */
+let okLast=null;
+ws('wss://ws.okx.com:8443/ws/v5/public','o',w=>{w.send(JSON.stringify({op:'subscribe',args:[{channel:'trades',instId:'SOL-USDT-SWAP'},{channel:'tickers',instId:'SOL-USDT-SWAP'}]}));},m=>{
+ if(!m.data||!m.arg)return;
+ if(m.arg.channel==='trades')m.data.forEach(x=>addTrade('o',x.side.toUpperCase(),+x.px,+x.sz,+x.ts));
+ else if(m.arg.channel==='tickers'){const t=m.data[0];px.o=+t.last;setCh('o',(t.last-t.open24h)/t.open24h*100);}
+});
+
+/* REST polling */
+async function poll(){
+ try{const[a,b,c]=await Promise.all([fetch('https://fapi.binance.com/fapi/v1/openInterest?symbol=SOLUSDT').then(r=>r.json()),fetch('https://fapi.binance.com/fapi/v1/premiumIndex?symbol=SOLUSDT').then(r=>r.json()),fetch('https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=SOLUSDT&period=5m&limit=1').then(r=>r.json())]);
+  $('oi-b').textContent=f(a.openInterest,0)+' SOL';setFu('b',+b.lastFundingRate);
+  if(c[0]){const l=+c[0].longAccount*100;$('lg').textContent=f(l,1)+'%';$('sh').textContent=f(100-l,1)+'%';$('lsb').style.width=l+'%';}}catch(e){}
+ try{const[a,b]=await Promise.all([fetch('https://www.okx.com/api/v5/public/open-interest?instId=SOL-USDT-SWAP').then(r=>r.json()),fetch('https://www.okx.com/api/v5/public/funding-rate?instId=SOL-USDT-SWAP').then(r=>r.json())]);
+  $('oi-o').textContent=f(a.data[0].oiCcy,0)+' SOL';setFu('o',+b.data[0].fundingRate);}catch(e){}
+}
+poll();setInterval(poll,30000);
+/* REST fallback when a websocket is down */
+async function fb(){
+ const J=u=>fetch(u).then(r=>r.json());
+ if(!ok.b){try{const t=await J('https://fapi.binance.com/fapi/v1/ticker/24hr?symbol=SOLUSDT');px.b=+t.lastPrice;setCh('b',+t.priceChangePercent);}catch(e){}}
+ if(!ok.y){try{const t=(await J('https://api.bybit.com/v5/market/tickers?category=linear&symbol=SOLUSDT')).result.list[0];px.y=+t.lastPrice;setCh('y',t.price24hPcnt*100);$('oi-y').textContent=f(t.openInterest,0)+' SOL';setFu('y',+t.fundingRate);}catch(e){}}
+ if(!ok.o){try{const t=(await J('https://www.okx.com/api/v5/market/ticker?instId=SOL-USDT-SWAP')).data[0];px.o=+t.last;setCh('o',(t.last-t.open24h)/t.open24h*100);}catch(e){}}
+ if(!cd['1m'].length||!ok.b){loadKl('1m').catch(()=>{});loadKl('15m').catch(()=>{});}
+}
+setInterval(fb,4000);setTimeout(fb,1500);
+setTimeout(()=>{if(!Object.values(ok).some(Boolean)&&px.b===null&&px.y===null&&px.o===null)$('st').textContent='تعذّر الاتصال بالمنصات: الصفحة تحتاج إنترنت مفتوح، ولا تعمل داخل معاينة محجوبة الشبكة. افتحها من موقعك أو من المتصفح مباشرة.';},12000);
+</script>
+</body>
+</html>
